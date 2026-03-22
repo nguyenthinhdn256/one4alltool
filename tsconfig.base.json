@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@one4all/shared-types": ["packages/shared-types/src/index.ts"],
+      "@one4all/flow-schema": ["packages/flow-schema/src/index.ts"],
+      "@one4all/command-registry": ["packages/command-registry/src/index.ts"],
+      "@one4all/runtime-engine": ["packages/runtime-engine/src/index.ts"],
+      "@one4all/browser-adapter": ["packages/browser-adapter/src/index.ts"],
+      "@one4all/automation-core": ["packages/automation-core/src/index.ts"],
+      "@one4all/ui": ["packages/ui/src/index.ts"]
+    }
+  }
+}

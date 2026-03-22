@@ -1,0 +1,12 @@
+{
+  "name": "@one4all/browser-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@one4all/automation-core": "workspace:*",
+    "@one4all/shared-types": "workspace:*",
+    "playwright": "^1.51.0"
+  }
+}

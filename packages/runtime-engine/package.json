@@ -1,0 +1,14 @@
+{
+  "name": "@one4all/runtime-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@one4all/automation-core": "workspace:*",
+    "@one4all/browser-adapter": "workspace:*",
+    "@one4all/command-registry": "workspace:*",
+    "@one4all/flow-schema": "workspace:*",
+    "@one4all/shared-types": "workspace:*"
+  }
+}

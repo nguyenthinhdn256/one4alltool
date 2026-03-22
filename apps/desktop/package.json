@@ -1,0 +1,41 @@
+{
+  "name": "desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview"
+  },
+  "dependencies": {
+    "@one4all/automation-core": "workspace:*",
+    "@one4all/browser-adapter": "workspace:*",
+    "@one4all/command-registry": "workspace:*",
+    "@one4all/flow-schema": "workspace:*",
+    "@one4all/runtime-engine": "workspace:*",
+    "@one4all/shared-types": "workspace:*",
+    "@one4all/ui": "workspace:*",
+    "chromium-bidi": "^15.0.0",
+    "clsx": "^2.1.1",
+    "electron": "^35.0.0",
+    "lucide-react": "^0.475.0",
+    "playwright": "^1.51.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.54.2",
+    "tailwind-merge": "^3.0.2",
+    "zod": "^3.24.2",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "autoprefixer": "^10.4.20",
+    "electron-vite": "^3.0.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "vite": "^6.2.0"
+  }
+}
