@@ -17,6 +17,10 @@ interface RuntimeStoreState {
 
 let isSubscribed = false;
 
+function logRuntimeStore(message: string, detail?: unknown): void {
+  console.info(`[renderer][runtimeStore] ${message}`, detail);
+}
+
 export const useRuntimeStore = create<RuntimeStoreState>((set, get) => ({
   status: "idle",
   activeRunId: undefined,
@@ -29,8 +33,33 @@ export const useRuntimeStore = create<RuntimeStoreState>((set, get) => ({
       return;
     }
 
+    const desktopApi = window.desktopApi;
+
+    if (!desktopApi) {
+      console.error("[runtimeStore.initialize] window.desktopApi is undefined");
+      return;
+    }
+
+    if (!desktopApi.runtime) {
+      console.error("[runtimeStore.initialize] window.desktopApi.runtime is undefined", {
+        desktopApiKeys: Object.keys(desktopApi)
+      });
+      return;
+    }
+
+    if (typeof desktopApi.runtime.onRuntimeEvent !== "function") {
+      console.error("[runtimeStore.initialize] onRuntimeEvent is not available", {
+        runtimeKeys: Object.keys(desktopApi.runtime)
+      });
+      return;
+    }
+
     isSubscribed = true;
-    window.desktopApi.runtime.onRuntimeEvent((event) => {
+
+    console.log("[runtimeStore.initialize] subscribing runtime events");
+
+    desktopApi.runtime.onRuntimeEvent((event) => {
+      console.log("[runtimeStore] runtime:event", event);
       get().applyRuntimeEvent(event);
     });
   },
@@ -85,15 +114,36 @@ export const useRuntimeStore = create<RuntimeStoreState>((set, get) => ({
 
   runFlow: async (startStepId) => {
     const { project, filePath } = useProjectStore.getState();
-    await window.desktopApi.runtime.runFlow({
-      project,
+    logRuntimeStore("runFlow requested", {
+      startStepId,
       filePath,
-      startStepId
+      projectName: project.metadata.name,
+      stepCount: project.flow.steps.length
     });
+
+    try {
+      const response = await window.desktopApi.runtime.runFlow({
+        project,
+        filePath,
+        startStepId
+      });
+      logRuntimeStore("runFlow invoke resolved", response);
+    } catch (error) {
+      console.error("[renderer][runtimeStore] runFlow failed", error);
+      throw error;
+    }
   },
 
   stopFlow: async () => {
-    await window.desktopApi.runtime.stopFlow();
+    logRuntimeStore("stopFlow requested", { activeRunId: get().activeRunId });
+
+    try {
+      await window.desktopApi.runtime.stopFlow();
+      logRuntimeStore("stopFlow invoke resolved");
+    } catch (error) {
+      console.error("[renderer][runtimeStore] stopFlow failed", error);
+      throw error;
+    }
   },
 
   reset: () =>

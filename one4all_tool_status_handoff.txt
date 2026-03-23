@@ -1,0 +1,426 @@
+ONE4ALL TOOL — PROJECT STATUS / HANDOFF / STANDARDIZED NOTE
+Ngày tổng hợp: 2026-03-23
+Ngôn ngữ: Tiếng Việt
+
+============================================================
+1. TÊN TOOL / MỤC TIÊU CỐT LÕI
+============================================================
+Tên đang dùng trong repo:
+- Step-Based No-Code Browser Automation Builder MVP
+- Trong trao đổi thực tế, mục tiêu đang được kéo dần về hướng “One4All Tool / browser automation step builder / no-code flow builder”
+
+Mục tiêu thực tế của tool:
+- Tạo một desktop app cho phép người dùng không cần code vẫn có thể xây dựng quy trình tự động hóa theo dạng từng bước / command-based flow.
+- Người dùng chọn command, sắp xếp command thành flow/script, cấu hình input cho từng step, rồi chạy flow đó trên browser.
+- Tool được định hướng để sau này hỗ trợ cả browser automation và mobile automation, nhưng giai đoạn hiện tại mới tập trung chủ yếu vào desktop + browser.
+- Giao diện mong muốn về mặt UX đang được kéo gần về kiểu trong video mẫu: desktop utility style, đậm tính vận hành, nhiều panel, profile list, setup form, script tree, command palette.
+
+Mục tiêu sản phẩm ngắn gọn:
+- Load profile
+- Chọn/ghép command
+- Tạo flow/script
+- Chạy flow trên profile/browser
+- Quan sát log / trạng thái / dữ liệu JSON
+
+============================================================
+2. PHẠM VI CHỨC NĂNG ĐÃ ĐỊNH NGHĨA
+============================================================
+Các khối chức năng đã được xác định trong thiết kế:
+- Project toolbar: tạo project mới, mở, lưu, lưu thành file khác, import/export JSON, chạy flow, dừng flow
+- Command Library: thư viện lệnh / command để kéo hoặc thêm vào flow
+- Step List / Flow Editor: danh sách step trong flow
+- Step Inspector: chỉnh cấu hình step đang chọn
+- Run Console: log chạy step theo thời gian thực
+- Flow JSON Preview: xem JSON của flow/project
+- Runtime Engine: lớp chạy flow theo từng step
+- Browser Adapter: lớp triển khai automation trên browser bằng Playwright
+- Mobile Adapter Stub: placeholder cho mobile trong tương lai
+
+Ngoài hướng “MVP builder” gốc, theo video mẫu còn có định hướng UI/UX dạng:
+- Sidebar trái kiểu utility app
+- View Profiles
+- View Auto Setup
+- View Run Code
+- View Run Script
+- Script tree
+- Command palette chia nhóm INDIRECT / DIRECT / OTHER
+- Danh sách profile và các màn hình vận hành giống video
+
+============================================================
+3. KIẾN TRÚC KỸ THUẬT ĐANG DÙNG
+============================================================
+Kiến trúc đã được dựng theo monorepo pnpm workspace.
+
+Cấu trúc lớn:
+- apps/desktop
+  - Electron shell
+  - React renderer
+  - preload bridge
+  - Electron main IPC
+- packages/shared-types
+  - types/factory dùng chung
+- packages/flow-schema
+  - Zod schema / validator
+- packages/command-registry
+  - metadata command / form fields / defaults
+- packages/runtime-engine
+  - engine chạy flow theo step
+- packages/browser-adapter
+  - Playwright implementation
+- packages/automation-core
+  - abstraction/interface cho adapter
+- packages/ui
+  - placeholder shared UI package
+
+Công nghệ đã chọn:
+- Electron
+- React
+- TypeScript
+- Vite / electron-vite
+- Tailwind CSS
+- Zustand
+- Zod
+- React Hook Form
+- Playwright
+- pnpm workspace
+
+Luồng vận hành kiến trúc kỳ vọng:
+- Renderer (React) tạo/chỉnh project + flow
+- Renderer gọi preload API
+- Main process xử lý save/open/run
+- Runtime Engine validate flow + gọi adapter
+- Browser Adapter dùng Playwright để thực thi step trên browser
+- Log/status trả ngược về UI
+
+============================================================
+4. CƠ CHẾ CỦA TOOL (MÔ TẢ DỄ HIỂU)
+============================================================
+Cơ chế vận hành của tool có thể hiểu như sau:
+
+Bước 1: Người dùng tạo project
+- Project chứa metadata, settings, variables và một flow chính.
+
+Bước 2: Người dùng thêm các command vào flow
+- Mỗi command là một step.
+- Ví dụ: mở URL, click selector, nhập text, chờ, chụp ảnh, lấy text, assert, set variable.
+
+Bước 3: Người dùng chọn từng step để cấu hình
+- Step Inspector sẽ hiển thị các field tương ứng.
+- Input sẽ được validate theo schema của command.
+
+Bước 4: Người dùng bấm Run
+- Runtime Engine lấy flow hiện tại.
+- Duyệt từng step theo thứ tự.
+- Resolve biến nếu có.
+- Dispatch step sang adapter phù hợp.
+
+Bước 5: Adapter thực thi step
+- Với browser automation, adapter dùng Playwright để điều khiển Chromium local.
+- Kết quả, log, trạng thái step sẽ được trả lại.
+
+Bước 6: UI hiển thị kết quả
+- Run Console hiển thị log.
+- JSON Preview hiển thị trạng thái project/flow.
+- Về sau có thể mở rộng thêm run history, retry policy, branch step, condition, loop.
+
+============================================================
+5. ĐÃ XÂY DỰNG ĐƯỢC NHỮNG GÌ
+============================================================
+Các phần đã được dựng ở mức source/khung:
+
+A. Monorepo / workspace
+- Root package.json
+- pnpm-workspace.yaml
+- tsconfig base
+- vitest config
+- apps + packages
+
+B. Desktop app shell
+- Electron main process
+- Preload bridge
+- Electron renderer folder
+- electron-vite config
+
+C. Domain / schema / runtime
+- Shared types
+- Flow schema
+- Command registry
+- Runtime engine
+- Browser adapter
+- Automation core abstraction
+
+D. UI khung ban đầu
+- Toolbar
+- Command library
+- Step list
+- Step inspector
+- Run console
+- JSON preview
+- App shell chia panel
+
+E. Command set MVP đã định nghĩa
+- openUrl
+- wait
+- click
+- typeText
+- extractText
+- screenshot
+- logMessage
+- setVariable
+- scroll
+- waitForSelector
+- assertText
+
+F. Persistence / IPC
+- New / Open / Save / Save As
+- Import / Export JSON
+- Run / Stop
+
+G. Nỗ lực dựng UI theo video
+- Đã có một nhánh patch tách riêng theo hướng “self-contained renderer” để bám giao diện video.
+- Patch này tập trung vào việc tái tạo shell UI giống video hơn là giữ nguyên cây component cũ.
+
+============================================================
+6. ĐÃ LÀM TỚI ĐÂU VỀ THỰC THI
+============================================================
+Dự án đã đi qua nhiều giai đoạn debug để có thể mở app:
+
+Giai đoạn 1: Cài dependency và bootstrap project
+- Ban đầu gặp lỗi quyền với corepack / pnpm global trên Windows.
+- Đã chuyển sang hướng dùng npm exec --package=pnpm để tránh lỗi admin.
+
+Giai đoạn 2: Lỗi tương thích electron-vite / vite
+- electron-vite 3.1.0 gặp lỗi khi chạy cùng vite 7 (splitVendorChunk export mismatch).
+- Đã khóa vite về nhánh 6.x để tương thích hơn.
+
+Giai đoạn 3: Lỗi entry path và preload path
+- Main entry ban đầu trỏ dist/main/index.js trong khi build output là out/main/index.js.
+- Preload ban đầu trỏ index.js trong khi build tạo index.mjs.
+- Đã điều chỉnh theo output thực tế.
+
+Giai đoạn 4: Lỗi Electron binary chưa cài đúng
+- electron-vite báo “Electron uninstall”.
+- Nguyên nhân liên quan build scripts / postinstall của electron không chạy đầy đủ dưới pnpm.
+- Đã phải repair / rebuild và gọi install script để tải binary.
+
+Giai đoạn 5: Lỗi bundling workspace packages
+- Main process từng cố load trực tiếp file .ts từ packages workspace.
+- Phải chỉnh alias / bundling để Electron không resolve thẳng vào source TypeScript ở runtime.
+
+Giai đoạn 6: Lỗi Playwright runtime
+- Từng phát sinh thiếu chromium-bidi.
+- Từng phát sinh lỗi Playwright bị bundle sai dẫn tới require package.json sai đường dẫn.
+- Đã externalize Playwright-related packages trong main build.
+
+Giai đoạn 7: App mở được cửa sổ nhưng renderer trắng
+- Không còn crash main process.
+- Không có log đỏ rõ ràng ở terminal.
+- UI chỉ hiện nền tối/trống.
+- Đây là blocker hiện tại của phần renderer/UI.
+
+============================================================
+7. VẤN ĐỀ CHÍNH ĐANG BỊ KẸT
+============================================================
+Vấn đề lớn nhất hiện tại:
+- App mở được cửa sổ Electron.
+- Main process đã qua được nhiều lỗi setup/runtime.
+- Nhưng renderer đang không hiển thị đúng UI.
+- Kết quả hiện tại: chỉ có cửa sổ app và nền tối / trống.
+
+Điểm cần hiểu rõ:
+- GitHub repo hiện tại và local working tree đã bị nhiều lần patch/chỉnh trong quá trình sửa lỗi.
+- Có khả năng repo main trên GitHub và local state của máy đang không còn đồng bộ hoàn toàn.
+- Có lúc source renderer trong repo bị hỏng / cắt cụt / render rỗng.
+- Có lúc file trong patch bị mở sai từ Downloads thay vì trong thư mục project thật.
+- Có lúc file .d.ts bị nhét nhầm nội dung CSS, làm VS Code báo hàng trăm lỗi parse giả.
+
+Tóm tắt blocker thực tế hiện tại:
+1. Renderer tree chưa ổn định
+2. Source UI gốc và patch UI theo video đang lẫn vào nhau
+3. Local project state sau nhiều patch khó tin cậy nếu không reset và dựng lại sạch
+4. Chưa có một baseline renderer “chạy chắc chắn” để tiếp tục tinh chỉnh UI
+
+============================================================
+8. NGUYÊN NHÂN GỐC CÓ KHẢ NĂNG CAO NHẤT
+============================================================
+Đánh giá tổng hợp sau toàn bộ quá trình:
+
+A. Repo gốc không còn ở trạng thái sạch
+- Nhiều file renderer/config đã bị sửa nhiều lần để vượt qua các lỗi cài đặt/runtime.
+- Rủi ro cao là project đang ở trạng thái “chạy được một phần nhưng source không còn nhất quán”.
+
+B. Renderer bị thay đổi chồng chéo
+- Có hai hướng UI song song:
+  1. UI builder MVP ban đầu
+  2. UI replica bám theo video
+- Hai hướng này chưa được hợp nhất sạch thành một implementation duy nhất.
+
+C. Phụ thuộc giữa app shell và các component con chưa được tái chuẩn hóa hoàn toàn
+- Chỉ sửa App.tsx hoặc main.tsx thôi có thể chưa đủ.
+- Nếu component con hoặc store lỗi evaluation, màn hình vẫn có thể trống.
+
+D. Thiếu một bước “clean rebuild from known-good state”
+- Nên có một branch hoặc zip baseline thật sạch.
+- Từ baseline đó mới dựng UI video một cách có kiểm soát.
+
+============================================================
+9. ĐÃ XÁC NHẬN ĐƯỢC NHỮNG GÌ CHẮC CHẮN
+============================================================
+Những điều có thể coi là đã xác nhận khá chắc:
+- Repo GitHub public hiện có cấu trúc apps/desktop + packages.
+- README mô tả tool là một Step-Based No-Code Browser Automation Builder MVP.
+- Tool định hướng đúng là Electron desktop app + React + TS + Playwright.
+- Main process đã từng chạy qua được nhiều lỗi nặng trước đó và mở được cửa sổ app.
+- Blocker hiện tại không còn là cài đặt Electron cơ bản nữa.
+- Blocker hiện tại nghiêng mạnh về renderer/UI/local source state.
+
+============================================================
+10. KHOẢNG CÁCH GIỮA MỤC TIÊU VÀ THỰC TẾ HIỆN TẠI
+============================================================
+Mục tiêu mong muốn:
+- Tool mở lên phải có UI hoàn chỉnh theo video hoặc ít nhất theo layout builder MVP.
+- Người dùng nhìn thấy các panel, profile list, form setup, script tree, command palette.
+- Có thể thao tác flow/script trực tiếp.
+
+Thực tế hiện tại:
+- App đã mở được shell/cửa sổ.
+- Nhưng phần UI hiển thị chưa ổn định, đang trắng/trống.
+- Chưa thể dùng như một builder hoàn chỉnh.
+- Chưa thể nói tool đã sẵn sàng cho vận hành thực chiến.
+
+============================================================
+11. HƯỚNG XÂY DỰNG ĐÚNG TỪ ĐIỂM NÀY
+============================================================
+Hướng đúng nhất để tiếp tục là không vá chồng lỗi nữa, mà chuẩn hóa lại theo một quy trình rõ ràng:
+
+PHƯƠNG ÁN KHUYẾN NGHỊ
+1. Tạo baseline sạch
+- Chốt một trạng thái code sạch, build được, mở được cửa sổ, renderer hiển thị được nội dung tối thiểu.
+- Không giữ các patch tạm/đè lẫn nhau.
+
+2. Tách 2 mục tiêu ra riêng
+- Mục tiêu A: làm cho app builder MVP hiện UI ổn định.
+- Mục tiêu B: tái tạo UI theo video.
+- Không làm lẫn cả hai trong cùng một lần patch lớn.
+
+3. Với UI video
+- Dựng một renderer shell tự chứa, ít phụ thuộc store/runtime cũ.
+- Sau khi UI shell ổn định mới nối dần data thật vào.
+
+4. Chỉ sau khi UI ổn định mới nối logic automation
+- Runtime engine
+- Browser adapter
+- Profile handling
+- Script execution
+- Logging
+
+============================================================
+12. ROADMAP THỰC TẾ ĐỀ XUẤT
+============================================================
+Phase 1 — Ổn định shell
+- Sửa renderer để chắc chắn không trắng
+- Có ít nhất text/panel/nút hiện ra ổn định
+- DevTools renderer mở được và không có exception đầu tiên
+
+Phase 2 — Ổn định UI baseline
+- Chọn 1 trong 2 hướng:
+  a. Builder MVP gốc
+  b. Video-style UI shell
+- Chỉ giữ 1 hướng
+
+Phase 3 — Kết nối state thật
+- Kết nối project store
+- Kết nối runtime store
+- Kết nối toolbar action
+- Kết nối JSON preview
+
+Phase 4 — Kết nối automation thật
+- Adapter browser
+- Playwright session
+- Run/Stop
+- Log step
+
+Phase 5 — Hoàn thiện UX
+- Drag/drop step
+- Search/filter command
+- Script tree interaction
+- Profile group loading
+- Error boundary + diagnostics panel
+
+============================================================
+13. CÁC VƯỚNG MẮC / RỦI RO KỸ THUẬT CẦN GHI NHỚ
+============================================================
+- Windows quyền admin / corepack / pnpm global dễ lỗi
+- electron-vite version mismatch với vite mới
+- Electron binary postinstall có thể bị chặn dưới pnpm
+- Workspace alias/external dễ làm Electron load nhầm file .ts source
+- Playwright dễ bị bundle sai ở main process nếu không externalize đúng
+- Local state của project sau nhiều patch rất dễ “trông có vẻ đúng nhưng không sạch”
+- Mở file patch ngoài Downloads có thể tạo cảm giác file lỗi dù thực ra do sai workspace context
+- File declaration (.d.ts) nếu bị ghi nhầm nội dung CSS sẽ làm VS Code báo lỗi hàng loạt giả
+
+============================================================
+14. ĐỀ XUẤT CHỐT ĐỂ KHÔI PHỤC DỰ ÁN GỌN NHẤT
+============================================================
+Đề xuất ngắn gọn, thực chiến:
+- Chọn 1 branch hoặc 1 zip baseline sạch
+- Xóa toàn bộ patch rời / file chỉnh lẫn ngoài project
+- Reset local project về baseline sạch
+- Xác nhận app mở và renderer hiện ít nhất “Hello / test shell / test panels”
+- Từ baseline đó mới dựng lại UI theo video theo từng màn hình:
+  1. Profiles
+  2. Auto Setup
+  3. Run Code
+  4. Run Script
+- Sau khi UI video ổn định mới quay lại nối logic thật
+
+============================================================
+15. ĐỊNH NGHĨA “ĐÃ LÀM TỚI ĐÂU” CHO HIỆN TẠI
+============================================================
+Có thể ghi trạng thái chính thức của dự án lúc này như sau:
+
+TRẠNG THÁI CHUNG
+- Dự án đã có kiến trúc monorepo và định hướng kỹ thuật khá rõ.
+- Core concept của tool đã được xác định đúng.
+- Các gói lõi và lớp kiến trúc đã được dựng ở mức source.
+- Chuỗi lỗi setup/runtime nặng đã được xử lý qua nhiều bước.
+- App shell đã có thể mở cửa sổ Electron.
+- Tuy nhiên renderer/UI chưa ổn định, nên sản phẩm chưa tới trạng thái usable.
+
+MỨC HOÀN THÀNH ƯỚC LƯỢNG
+- Kiến trúc / định hướng: cao
+- Khung source / package: trung bình đến khá
+- Cài đặt chạy được shell Electron: khá
+- UI thực tế usable: thấp
+- Automation usable end-to-end: thấp
+- Độ sạch và ổn định codebase hiện tại: thấp đến trung bình
+
+============================================================
+16. BẢN TÓM TẮT CỰC NGẮN ĐỂ HANDOFF
+============================================================
+One4All Tool hiện là một desktop app định hướng trở thành no-code browser automation step builder. Kiến trúc monorepo Electron + React + TypeScript + Playwright đã được dựng với các package domain/schema/runtime/adapter tương đối rõ. Nhiều lỗi setup đã được xử lý: pnpm/corepack quyền admin, vite/electron-vite mismatch, Electron binary install, Playwright bundling, workspace alias. Hiện app mở được cửa sổ Electron nhưng renderer vẫn chưa hiển thị UI ổn định và đang là blocker chính. Dự án cần được reset về một baseline sạch rồi mới tiếp tục dựng UI theo video hoặc builder MVP theo một hướng duy nhất.
+
+============================================================
+17. HÀNH ĐỘNG TIẾP THEO ĐƯỢC KHUYẾN NGHỊ
+============================================================
+Hành động tiếp theo tốt nhất:
+- Không patch tiếp chồng lên local state hiện tại.
+- Tạo một baseline sạch mới.
+- Chỉ ưu tiên mục tiêu: “mở app và hiện UI test ổn định”.
+- Sau đó mới triển khai lại UI giống video theo từng màn hình.
+
+============================================================
+18. GHI CHÚ QUAN TRỌNG
+============================================================
+Tài liệu này là bản chuẩn hóa/handoff tổng hợp từ:
+- mục tiêu sản phẩm đã nêu trong trao đổi
+- trạng thái source/repo đã dựng
+- các lỗi và bước debug đã đi qua
+- trạng thái blocker hiện tại
+
+Mục đích của file:
+- dùng để nhớ lại bối cảnh khi mở chat mới
+- dùng để giao việc cho AI khác hoặc dev khác
+- dùng làm mốc chuẩn trước khi reset/sửa tiếp dự án
+
+KẾT THÚC TÀI LIỆU

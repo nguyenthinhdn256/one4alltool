@@ -15,7 +15,19 @@ export function App() {
   const [bottomTab, setBottomTab] = useState("console");
 
   useEffect(() => {
-    initialize();
+    console.info("[renderer][App] mount -> initialize runtime store");
+
+    try {
+      initialize();
+      console.info("[renderer][App] runtime store initialized");
+    } catch (error) {
+      console.error("[renderer][App] initialize failed", error);
+      throw error;
+    }
+
+    return () => {
+      console.info("[renderer][App] unmount");
+    };
   }, [initialize]);
 
   return (

@@ -20,6 +20,13 @@ function buildArtifactsDir(projectPath: string | undefined, configuredArtifactsD
 }
 
 export async function runFlow(options: RunFlowOptions): Promise<RunStatus> {
+  emitLog(options.emit, options.runId, "runFlow() invoked", "info", undefined, {
+    projectName: options.project.metadata.name,
+    startStepId: options.startStepId,
+    stepCount: options.project.flow.steps.length,
+    filePath: options.filePath
+  });
+
   const validation = validateProject(options.project);
   if (!validation.success) {
     options.emit({ type: "run:status", runId: options.runId, status: "failed" });
@@ -51,14 +58,30 @@ export async function runFlow(options: RunFlowOptions): Promise<RunStatus> {
     status: "running"
   };
 
+  emitLog(options.emit, options.runId, "Project validation passed", "info", undefined, {
+    artifactsDir: runContext.artifactsDir,
+    variables: Object.keys(runContext.variables),
+    headless: validation.data.settings.browser.headless,
+    timeoutMs: validation.data.settings.browser.timeoutMs,
+    startIndex
+  });
+
   let adapter: IAutomationAdapter | undefined;
   if (shouldUseBrowserAdapter(steps.slice(startIndex))) {
+    emitLog(options.emit, options.runId, "Initializing browser adapter", "info", undefined, {
+      artifactsDir: runContext.artifactsDir
+    });
+
     adapter = new BrowserAutomationAdapter();
     await adapter.startSession({
       headless: validation.data.settings.browser.headless,
       timeoutMs: validation.data.settings.browser.timeoutMs,
       artifactsDir: runContext.artifactsDir
     });
+
+    emitLog(options.emit, options.runId, "Browser adapter session started");
+  } else {
+    emitLog(options.emit, options.runId, "No browser adapter required for this run");
   }
 
   options.emit({ type: "run:start", runId: options.runId, startedAt: nowIso() });
@@ -71,6 +94,17 @@ export async function runFlow(options: RunFlowOptions): Promise<RunStatus> {
     for (let index = startIndex; index < steps.length; index += 1) {
       const step = steps[index];
 
+      emitLog(options.emit, options.runId, "Preparing step execution", "info", step.id, {
+        index,
+        stepId: step.id,
+        label: step.label,
+        commandId: step.commandId,
+        enabled: step.enabled,
+        continueOnError: step.continueOnError,
+        retryAttempts: step.retryPolicy.attempts,
+        retryDelayMs: step.retryPolicy.delayMs
+      });
+
       if (options.signal?.aborted) {
         finalStatus = "stopped";
         emitLog(options.emit, options.runId, "Run stopped by user", "warn");
@@ -79,6 +113,7 @@ export async function runFlow(options: RunFlowOptions): Promise<RunStatus> {
 
       if (!step.enabled) {
         emitStepStatus(options.emit, options.runId, step.id, "skipped", "Step disabled");
+        emitLog(options.emit, options.runId, "Skipping disabled step", "warn", step.id);
         continue;
       }
 
@@ -92,6 +127,7 @@ export async function runFlow(options: RunFlowOptions): Promise<RunStatus> {
 
         for (let attempt = 1; attempt <= attempts; attempt += 1) {
           try {
+            emitLog(options.emit, options.runId, `Dispatching attempt ${attempt}/${attempts}`, "info", step.id);
             const result = await dispatchStep(step, adapter, runContext);
             if (result.outputs) {
               emitLog(options.emit, options.runId, "Step completed", "info", step.id, result.outputs);
@@ -109,10 +145,13 @@ export async function runFlow(options: RunFlowOptions): Promise<RunStatus> {
               `Attempt ${attempt}/${attempts} failed`,
               "error",
               step.id,
-              error instanceof Error ? error.message : error
+              error instanceof Error ? { message: error.message, stack: error.stack } : error
             );
 
             if (attempt < attempts && step.retryPolicy.delayMs > 0) {
+              emitLog(options.emit, options.runId, "Waiting before retry", "warn", step.id, {
+                delayMs: step.retryPolicy.delayMs
+              });
               await new Promise((resolve) => setTimeout(resolve, step.retryPolicy.delayMs));
             }
           }
@@ -144,10 +183,13 @@ export async function runFlow(options: RunFlowOptions): Promise<RunStatus> {
         options.emit,
         options.runId,
         error instanceof Error ? error.message : "Run failed with unknown error",
-        "error"
+        "error",
+        undefined,
+        error instanceof Error ? { stack: error.stack } : error
       );
     }
   } finally {
+    emitLog(options.emit, options.runId, "Disposing adapter");
     await adapter?.dispose();
   }
 

@@ -42,7 +42,9 @@ export class BrowserAutomationAdapter implements IAutomationAdapter {
 
   async startSession(options: AdapterSessionOptions): Promise<void> {
     this.artifactsDir = options.artifactsDir;
+    console.info("[browser-adapter] startSession", options);
     await this.session.start(options.headless, options.timeoutMs);
+    console.info("[browser-adapter] session started");
   }
 
   async execute(
@@ -50,7 +52,18 @@ export class BrowserAutomationAdapter implements IAutomationAdapter {
     inputs: Record<string, unknown>,
     context: AdapterExecutionContext
   ): Promise<AdapterExecutionResult> {
+    console.info("[browser-adapter] execute", {
+      executorKey,
+      stepId: context.step.id,
+      label: context.step.label,
+      inputs
+    });
+
     if (context.signal?.aborted) {
+      console.warn("[browser-adapter] execution aborted before dispatch", {
+        executorKey,
+        stepId: context.step.id
+      });
       throw new Error("Run stopped by user.");
     }
 
@@ -60,14 +73,21 @@ export class BrowserAutomationAdapter implements IAutomationAdapter {
     }
 
     const outputs = await executor(this.session, inputs, context, this.artifactsDir);
+    console.info("[browser-adapter] execute success", {
+      executorKey,
+      stepId: context.step.id,
+      outputs
+    });
     return { outputs };
   }
 
   async stop(): Promise<void> {
+    console.info("[browser-adapter] stop");
     await this.session.close();
   }
 
   async dispose(): Promise<void> {
+    console.info("[browser-adapter] dispose");
     await this.session.close();
   }
 }
